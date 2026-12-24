@@ -1,0 +1,3 @@
+# The repository root ignores dist/ and build/; this target ships its dist.
+!dist/
+build/

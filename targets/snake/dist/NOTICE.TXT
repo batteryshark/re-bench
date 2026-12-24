@@ -1,0 +1,18 @@
+SNAKE.EXE contains object code from Open Watcom C/C++ 2.0.
+
+  Copyright (c) 2002-2026 The Open Watcom Contributors. All Rights Reserved.
+  Portions Copyright (c) 1983-2002 Sybase, Inc. All Rights Reserved.
+
+The source code of that part is available under the terms of the Sybase Open
+Watcom Public License version 1.0. A copy of the license is in OWLICENS.TXT.
+Get the source code, unmodified, from
+
+  https://github.com/open-watcom/open-watcom-v2
+  tag 2026-12-05-Build
+
+It is provided "as is", without warranty of any kind. See sections 8 and 9 of
+the license.
+
+The DOS extender at the start of SNAKE.EXE is CauseWay 4.05, as shipped with
+Open Watcom. It identifies itself as "No copyright. Public domain software."
+Its source code is in bld/causeway at the same address and tag.

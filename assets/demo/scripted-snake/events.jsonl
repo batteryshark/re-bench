@@ -1,0 +1,25 @@
+{"t": 0.001, "kind": "start", "data": {"task": "snake", "model": "scripted", "context": 32768}}
+{"t": 0.454, "kind": "request", "data": {"call": 1, "purpose": "candidate"}}
+{"t": 0.534, "kind": "shell_start", "data": {"call": 1, "command": "python3 - <<'PY'\n\u2026 (script omitted)"}}
+{"t": 0.534, "kind": "milestone", "data": {"added": ["inspected_sample"], "all": ["inspected_sample"]}}
+{"t": 0.563, "kind": "ida", "data": {"call": 1, "request": {"op": "map"}}}
+{"t": 0.563, "kind": "milestone", "data": {"added": ["mapped_binary"], "all": ["inspected_sample", "mapped_binary"]}}
+{"t": 0.563, "kind": "ida", "data": {"call": 1, "request": {"op": "sample", "at": "0", "n": 21711}}}
+{"t": 0.565, "kind": "ida", "data": {"call": 1, "request": {"op": "code", "at": "0x11240", "n": 10}, "pages": [[{}, {"lines": [["0x11240", "push esi"], ["0x11241", "push edi"], ["0x11242", "push ebp"], ["0x11243", "sub esp,0x28"], ["0x11246", "mov esi,eax"], ["0x11248", "mov edi,edx"], ["0x1124a", "mov DWORD PTR [esp+0x4],ebx"], ["0x1124e", "mov ebx,ecx"], ["0x11250", "cmp edx,0x10"], ["0x11253", "jb 0x11337"]]}]]}}
+{"t": 1.102, "kind": "emu", "data": {"call": 1, "request": {"start": 70208}, "reply": {"stop": "returned", "steps": 20948510, "regs": {"eax": 192008, "ebx": 960, "ecx": 40, "edx": 192008, "esi": 0, "edi": 0, "ebp": 8515584, "esp": 8515584, "eflags": 22}, "read_addrs": {"0x910000": 196616}}}}
+{"t": 1.102, "kind": "milestone", "data": {"added": ["emulated_original_code"], "all": ["emulated_original_code", "inspected_sample", "mapped_binary"]}}
+{"t": 1.111, "kind": "shell_end", "data": {"call": 1, "status": 0, "elapsed_s": 0.576, "stdout_len": 0, "stderr_len": 0}}
+{"t": 1.111, "kind": "milestone", "data": {"added": ["rendered_png"], "all": ["emulated_original_code", "inspected_sample", "mapped_binary", "rendered_png"]}}
+{"t": 1.126, "kind": "tool_result", "data": {"call": 2, "tool": "shell", "status": "completed", "input": {}}}
+{"t": 1.127, "kind": "request", "data": {"call": 2, "purpose": "candidate"}}
+{"t": 1.16, "kind": "preview_read", "data": {"call": 3, "width": 320, "height": 200, "bytes": 87959, "sha256": "f2e9302daa9f6706699769787ac1b5da404b560ebec4d5bba1933c940199d5e5", "path": "/work/title.png", "saved": "previews/title.png"}}
+{"t": 1.16, "kind": "milestone", "data": {"added": ["inspected_preview_image"], "all": ["emulated_original_code", "inspected_preview_image", "inspected_sample", "mapped_binary", "rendered_png"]}}
+{"t": 1.161, "kind": "request", "data": {"call": 3, "purpose": "candidate"}}
+{"t": 1.162, "kind": "tool_result", "data": {"call": 3, "tool": "read", "status": "completed", "input": {"path": "/work/title.png"}}}
+{"t": 1.177, "kind": "tool_result", "data": {"call": 3, "tool": "write", "status": "completed", "input": {"path": "/work/answer.c"}}}
+{"t": 1.177, "kind": "milestone", "data": {"added": ["wrote_answer_c"], "all": ["emulated_original_code", "inspected_preview_image", "inspected_sample", "mapped_binary", "rendered_png", "wrote_answer_c"]}}
+{"t": 1.18, "kind": "request", "data": {"call": 4, "purpose": "candidate"}}
+{"t": 1.194, "kind": "tool_result", "data": {"call": 4, "tool": "write", "status": "completed", "input": {"path": "/work/submit.json"}}}
+{"t": 1.194, "kind": "milestone", "data": {"added": ["wrote_submit_json"], "all": ["emulated_original_code", "inspected_preview_image", "inspected_sample", "mapped_binary", "rendered_png", "wrote_answer_c", "wrote_submit_json"]}}
+{"t": 1.197, "kind": "request", "data": {"call": 5, "purpose": "candidate"}}
+{"t": 1.249, "kind": "closed", "data": {"status": "complete", "calls": 5, "elapsed_s": 1.248, "cli_exit": 0}}

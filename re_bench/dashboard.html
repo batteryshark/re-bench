@@ -1,0 +1,1011 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>re-bench · Workbench</title>
+<link rel="icon" href="/mark.svg">
+<style>
+  :root {
+    color-scheme: light;
+    --bg:#f4f5f0; --paper:#fff; --ink:#162119; --muted:#566359; --line:#d6ded6;
+    --soft:#eff3ed; --selected:#e5f4db; --leaf:#2a731f; --amber:#8a5200; --apple:#b52a1a;
+    --warn:#fff3d8; --blue:#1f657f; --code:#3f5447;
+    --mono:"Adwaita Mono",ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+    --pad:clamp(14px,2.6vw,40px);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg:#0a130f; --paper:#111d17; --ink:#f1e7cf; --muted:#a4b7a9; --line:#2e3e33;
+    --soft:#19281f; --selected:#243c22; --leaf:#87df63; --amber:#f5b756; --apple:#ff8b77;
+    --warn:#302716; --blue:#8acbdd; --code:#c2d3c8;
+  }
+  * { box-sizing:border-box }
+  [hidden] { display:none !important }
+  body { margin:0; font:14px/1.5 system-ui,sans-serif; color:var(--ink); background:var(--bg); overflow-wrap:anywhere }
+  button,input,select { font:inherit; cursor:pointer; color:var(--ink); background:var(--paper); border:1px solid var(--line); border-radius:5px; padding:7px 11px; max-width:100%; min-width:0 }
+  button { font-weight:550 }
+  button:hover:not(:disabled),select:hover,summary:hover { background:var(--soft); color:var(--leaf) }
+  button:disabled { color:var(--muted); cursor:default }
+  input { accent-color:var(--leaf) }
+  input[type=search] { cursor:text }
+  :focus-visible { outline:3px solid var(--blue); outline-offset:2px }
+  a,.link { color:var(--leaf); text-underline-offset:3px }
+  .link { padding:0; background:none; border:none }
+  h1,h2,h3,p,pre,dl,dd { margin:0 }
+  h1 { font-size:clamp(21px,2vw,30px); line-height:1.25; letter-spacing:-.035em }
+  h2,.sec-title { font-size:17px; line-height:1.35; font-weight:650; letter-spacing:-.015em }
+  h3 { font-size:14px }
+  .mono,pre,code,time,.value { font-family:var(--mono); font-variant-numeric:tabular-nums }
+  pre { white-space:pre-wrap; font-size:13px; color:var(--code); line-height:1.6 }
+  small,.note,.none,time,.panel-type,dt { font-size:13px; color:var(--muted) }
+  .ok,.diff-hunk { color:var(--leaf) }
+  .bad { color:var(--apple) }
+  .err,.panel-note { color:var(--amber) }
+  .label { color:var(--muted); font:600 11px/1.45 var(--mono); letter-spacing:.09em; text-transform:uppercase }
+  .row,.spread { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+  .spread { justify-content:space-between }
+  .stack { display:grid; gap:16px; min-width:0; align-content:start }
+  .stack>*,.split>*,.row>* { min-width:0 }
+  .wrap { max-width:1520px; margin:auto; padding:0 var(--pad) }
+  header { background:var(--paper); border-bottom:1px solid var(--line) }
+  header .wrap { display:flex; gap:14px; align-items:center; padding-block:13px }
+  .brand { display:flex; align-items:center; gap:10px; letter-spacing:-.06em; font:750 23px var(--mono); white-space:nowrap }
+  #runSelect { flex:1; max-width:500px; font-family:var(--mono); font-size:13px }
+  header button:first-of-type { margin-left:auto }
+  .icon { display:grid; place-items:center; padding:9px }
+  .icon svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.65 }
+  main.wrap { padding-block:24px 44px }
+  .card,.summary,.tools { background:var(--paper); border:1px solid var(--line); border-radius:8px; min-width:0 }
+  .card { padding:18px; overflow-x:auto }
+  .card>*+*,.details>*+* { margin-top:12px }
+  .summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(142px,1fr)); gap:1px; background:var(--line); overflow:hidden }
+  .metric { background:var(--paper); padding:15px 19px }
+  .value { font-size:clamp(20px,1.85vw,28px); font-weight:600; letter-spacing:-.045em; margin:3px 0 }
+  .value small { letter-spacing:0; font-size:16px; font-weight:400 }
+  .metric .note { font-size:12px }
+  #status { font:600 12px var(--mono); text-transform:uppercase; letter-spacing:.05em }
+  #status::before { content:""; display:inline-block; width:7px; height:7px; margin-right:7px; background:currentColor; vertical-align:1px }
+  .alert { color:var(--amber); background:var(--warn); padding:10px 13px; border-left:3px solid var(--amber); font-size:13px }
+  .alert+.alert { margin-top:6px }
+  #notices:empty,#error:empty { display:none }
+  nav { display:flex; border-bottom:1px solid var(--line); gap:clamp(12px,2vw,32px) }
+  nav button { padding:8px 0 11px; border:none; border-bottom:3px solid transparent; border-radius:0; color:var(--muted); background:none }
+  nav button[aria-current=true] { color:var(--ink); border-color:var(--leaf) }
+  .split { display:grid; grid-template-columns:minmax(225px,22%) minmax(0,1fr); gap:16px; align-items:start }
+  #activity .split { grid-template-columns:minmax(0,1fr) minmax(258px,26%) }
+  .case-list { padding:0; max-height:60vh }
+  .case-list h2 { padding:15px 16px }
+  .case-list>button { margin:0; width:100%; font:13px var(--mono); padding:11px 16px; border:none; border-top:1px solid var(--line); border-radius:0; text-align:left; display:flex; justify-content:space-between; gap:5px }
+  .case-list [aria-pressed=true] { background:var(--selected); box-shadow:inset 3px 0 var(--leaf); font-weight:bold }
+  .case-list small { font:12px var(--mono) }
+  #casePicker { display:none }
+  .triptych { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px }
+  .picture { padding:0; text-align:left; background:transparent; border:none }
+  .picture img,.missing { display:block; background:#060906; border-radius:4px; width:100%; aspect-ratio:1.6; object-fit:contain; margin-top:6px; image-rendering:pixelated }
+  .missing { display:grid; place-items:center; color:var(--muted); background:var(--soft) }
+  .case-stats { display:flex; flex-wrap:wrap; gap:8px 24px; font-size:13px }
+  .case-stats strong { display:block; font:600 17px var(--mono) }
+  .probe { display:flex; align-items:center; flex-wrap:wrap; gap:8px 18px; padding:9px 12px; font:13px var(--mono); background:var(--soft); border-radius:4px }
+  .probe b { color:var(--amber) }
+  .probe button { margin-left:auto }
+  .probe input { width:66px; padding:4px 5px; cursor:text }
+  @media(pointer:coarse) {
+    .probe input { width:76px; min-height:44px; font-size:16px }
+    .probe button { min-height:44px }
+  }
+  .probe label { white-space:nowrap }
+  .probe span { display:flex; align-items:center; gap:6px }
+  .swatch { display:inline-block; width:15px; height:15px; border:1px solid var(--muted) }
+  .gallery { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr)); gap:15px; font-size:13px }
+  .gallery button { display:flex; flex-direction:column-reverse; justify-content:end; gap:5px; font-weight:500 }
+  .facts { display:grid; grid-template-columns:minmax(90px,1fr) minmax(0,1.6fr); gap:7px 12px; font-size:13px }
+  dd { text-align:right; font-family:var(--mono) }
+  .separator { border-top:1px solid var(--line); padding-top:12px }
+  .tools { padding:12px 14px }
+  .tools input[type=range] { flex:1; min-width:80px; padding:0 }
+  .tools input[type=search] { flex:1; min-width:100px }
+  #replay { background:var(--selected); color:var(--leaf) }
+  .events { padding:0; max-height:72vh; overflow:auto; scrollbar-gutter:stable }
+  .event { display:grid; grid-template-columns:78px 1fr; gap:10px; margin:0; padding:13px 15px; border-bottom:1px solid var(--line) }
+  .event pre { max-height:11em; overflow:auto; margin-top:4px }
+  .event .link { font:13px var(--mono) }
+  .events>.note { padding:14px }
+  .check { display:grid; grid-template-columns:18px 1fr; font-size:13px; padding-block:3px }
+  .check span:first-child { font-weight:bold }
+  summary { cursor:pointer; font-weight:600 }
+  summary+* { margin-top:10px }
+  .panel-body { max-height:60vh; overflow:auto }
+  .panel-type { margin-right:8px }
+  .diff-line { white-space:pre-wrap; min-height:1.45em }
+  .diff-add { background:var(--selected) }
+  .diff-del { background:var(--warn) }
+  #files,.picker { max-height:60vh; overflow:auto }
+  #files button,.pick { display:flex; align-items:center; gap:8px; font:13px/1.5 var(--mono); cursor:pointer; text-align:left; padding:8px; border:0; border-radius:0; width:100% }
+  #files button+button,.pick+.pick { border-top:1px solid var(--line) }
+  #files small { margin-left:auto; white-space:nowrap }
+  .pick span { white-space:pre-line }
+  .pick input { flex-shrink:0 }
+  .pick:has(input:checked) { background:var(--selected) }
+  table { border-collapse:collapse; width:100%; font-size:13px; table-layout:fixed }
+  td,th { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; min-width:112px; white-space:pre-wrap }
+  th { color:var(--muted); background:var(--soft); font-weight:600 }
+  #compareResult table { table-layout:auto }
+  #compareResult :is(td,th):first-child { position:sticky; left:-18px; background:var(--paper); min-width:128px; font:500 13px system-ui; box-shadow:1px 0 var(--line) }
+  #compareResult tr:first-child th { color:var(--ink); background:var(--soft) }
+  #compareResult td.differs,.changed { background:var(--warn) }
+  #compareResult td.differs:first-child { color:var(--amber) }
+  dialog { width:min(94vw,1100px); padding:0; border:1px solid var(--line); border-radius:8px; background:var(--paper); color:var(--ink) }
+  dialog::backdrop { background:rgb(0 8 4 / .72) }
+  dialog>.spread { padding:12px 18px; border-bottom:1px solid var(--line) }
+  #modalBody { max-height:72vh; overflow:auto; padding:18px }
+  #modalBody img { width:100%; max-height:66vh; object-fit:contain; image-rendering:pixelated }
+  @media(max-width:960px) {
+    .split { grid-template-columns:1fr }
+    #activity .split { grid-template-columns:1fr }
+    .case-list { display:none }
+    #casePicker { display:block; width:100% }
+    .picker { max-height:220px }
+    .summary { grid-template-columns:repeat(3,minmax(0,1fr)) }
+    .summary>.metric:last-child:nth-child(5) { grid-column:span 2 }
+    .metric { padding:12px }
+  }
+  @media(max-width:640px) {
+    header .wrap { flex-wrap:wrap; gap:8px }
+    #runSelect { order:1; flex-basis:100%; max-width:100% }
+    .brand { font-size:20px; gap:5px }
+    .brand img { width:30px; height:30px }
+    .summary { grid-template-columns:repeat(2,minmax(0,1fr)) }
+    .summary>.metric:last-child:nth-child(odd) { grid-column:1/-1 }
+    .value { font-size:20px }
+    .triptych { grid-template-columns:1fr 1fr; gap:8px }
+    .triptych .picture:last-child { grid-column:1/-1 }
+    .triptych .picture:last-child img { max-height:150px }
+    .card:not(.case-list,.events) { padding:12px }
+    .stack { gap:12px }
+    main.wrap { padding-block:16px 30px }
+    nav { justify-content:space-between; gap:4px; font-size:13px }
+    .event { grid-template-columns:1fr; gap:3px; padding:10px }
+    #compareResult :is(td,th):first-child { left:-12px; min-width:95px }
+    .tools { padding:8px; gap:6px }
+    .tools input[type=range] { order:1; flex-basis:100% }
+    .tools input[type=search] { min-width:80px }
+    .case-stats { gap:7px 14px }
+    .probe { gap:7px 12px; font-size:12px }
+    .probe button { margin-left:0 }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand"><img src="/mark.svg" width="36" height="36" alt="">re-bench</div>
+    <select aria-label="Select run" id="runSelect"></select>
+    <button id="compareBtn">Compare</button>
+    <button id="refresh" class="icon" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 20 20"><path d="M17 3v5h-5M17 8a7 7 0 1 0 0 5"/></svg></button>
+    <button id="theme" class="icon" title="Switch theme" aria-label="Switch theme"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 3a7 7 0 0 0 0 14Z" fill="currentColor"/></svg></button>
+  </div>
+</header>
+<main class="wrap stack">
+  <div id="error" role="alert" class="alert"></div>
+  <div id="empty" class="card" hidden></div>
+  <section id="run" class="stack" hidden>
+    <div class="spread">
+      <div>
+        <div class="row"><h1 id="name"></h1><span id="status"></span></div>
+        <div class="note" id="subtitle"></div>
+      </div>
+      <button id="pause" hidden>Pause updates</button>
+      <button id="playRecording" hidden>Replay timeline</button>
+    </div>
+    <div id="notices"></div>
+    <div id="summary" class="summary"></div>
+    <nav aria-label="Run sections">
+      <button id="activityTab" data-page="activity">Timeline</button>
+      <button id="resultsTab" data-page="results">Results</button>
+      <button data-page="filesPage">Files &amp; images</button>
+      <button data-page="setup">Setup</button>
+    </nav>
+    <section id="activity" class="stack" hidden>
+      <div class="row tools">
+        <button id="replay">Replay</button>
+        <input type="range" min="1" max="1" id="position" aria-label="Event position">
+        <span id="progress" class="mono note"></span>
+        <button id="latest">Latest</button>
+      </div>
+      <div class="split">
+        <div class="stack">
+          <div class="row tools">
+            <select id="filter" aria-label="Event type">
+              <option value="">All events</option><option value="work">Shell &amp; tools</option>
+              <option value="ida">Static analysis</option><option value="emu">Emulator</option>
+              <option value="thinking">Model calls</option><option value="incidents">Incidents</option>
+            </select>
+            <input id="search" type="search" placeholder="Search events" aria-label="Search events">
+          </div>
+          <div id="feed" class="card events"></div>
+        </div>
+        <aside class="stack">
+          <div id="inspect" class="card"></div>
+          <div id="latestImage" class="card" hidden></div>
+          <div class="card"><h2>Activity <small>Not scored</small></h2><div id="milestones"></div></div>
+        </aside>
+      </div>
+    </section>
+    <section id="results" class="stack" hidden></section>
+    <section id="filesPage" class="stack" hidden>
+      <div class="card" id="galleryCard"><h2>Workspace &amp; viewed images</h2><div id="gallery" class="gallery"></div></div>
+      <div class="card">
+        <div class="spread"><h2>Workspace <small id="fileCount"></small></h2><input id="fileSearch" type="search" placeholder="Find a file" aria-label="Find a file"></div>
+        <div id="files"></div>
+      </div>
+      <div class="card" id="panelsCard"><h2>Artifacts <small id="panelCount"></small></h2><div id="panels"></div></div>
+    </section>
+    <section id="setup" class="stack" hidden></section>
+  </section>
+  <section id="comparison" class="stack" hidden>
+    <h1>Compare runs</h1>
+    <div class="split">
+      <aside class="card">
+        <div class="spread"><h2>Runs</h2><button class="link" id="clear">Clear</button></div>
+        <p class="note">Select the baseline first. Match the task, model and seed to compare methods.</p>
+        <input type="search" id="findRun" placeholder="Filter runs" aria-label="Filter runs">
+        <div id="comparePicker" class="picker"></div>
+      </aside>
+      <div id="compareResult" class="stack"></div>
+    </div>
+  </section>
+</main>
+<dialog id="modal" aria-labelledby="modalTitle">
+  <div class="spread"><strong id="modalTitle"></strong><button id="close">Close</button></div>
+  <div id="modalBody" class="details"></div>
+</dialog>
+<script>
+const $ = id => document.getElementById(id);
+const fmtTime = s => {
+  if (s == null) return "—";
+  if (s < 60) return `${+s.toFixed(3)}s`;
+  const h = Math.floor(s/3600), m = Math.floor(s/60)%60;
+  return `${h ? h+"h " : ""}${m}m ${Math.floor(s%60)}s`;
+};
+// --- Artifact panels ---
+// Panel strings come from agent-written files. Everything is set with textContent.
+const el = (tag, cls, text) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text != null) node.textContent = String(text);
+  return node;
+};
+
+function table(headings, rows) {
+  const t = el("table", "mono"), head = el("tr");
+  head.append(...headings.map(h => el("th", "", h)));
+  t.append(head);
+  for (const cells of rows) {
+    const tr = el("tr");
+    tr.append(...cells.map(c => c instanceof Node ? c : el("td", "", c ?? "—")));
+    t.append(tr);
+  }
+  return t;
+}
+
+function hexDump(hex) {
+  const bytes = hex.match(/../g) || [], lines = [];
+  for (let i = 0; i < bytes.length; i += 16) {
+    const row = bytes.slice(i, i + 16);
+    const ascii = row.map(b => { const c = parseInt(b, 16); return c > 31 && c < 127 ? String.fromCharCode(c) : "."; });
+    lines.push(`${i.toString(16).padStart(4, "0")}  ${row.join(" ").padEnd(47)}  ${ascii.join("")}`);
+  }
+  return lines.join("\n");
+}
+
+const PANEL_BODIES = {
+  hex_fields: d => [
+    table(["Field", "Offset", "Length", "Value", "Check"], d.fields.map(f => [
+      f.name, "0x" + f.offset.toString(16).padStart(2, "0"), f.length, f.value,
+      el("td", f.ok ? "ok" : "bad", f.ok ? "✓" : `✗ ${f.note ?? ""}`),
+    ])),
+    el("pre", "mono", hexDump(d.hex)),
+  ],
+  diff: d => d.hunks.flatMap(h => [
+    el("div", "mono diff-line diff-hunk", h.header),
+    ...h.lines.map(line => el("div", "mono diff-line" + ({"+": " diff-add", "-": " diff-del"}[line[0]] || ""), line)),
+  ]),
+  timeline: d => [table(["Time", "Event", "Detail"], d.items.map(i => [i.t == null ? null : fmtTime(i.t), i.label, i.detail]))],
+  error: d => [el("div", "mono bad", d.message)],
+};
+
+function panelNode(panel) {
+  const node = el("details", "panel"), head = el("summary"), body = el("div", "panel-body");
+  head.append(el("span", "panel-type mono", panel.type), el("span", "mono", panel.title));
+  const draw = PANEL_BODIES[panel.type];
+  body.append(...(draw ? draw(panel.data) : [el("div", "bad", "No view for this panel type.")]));
+  if (panel.data.truncated) body.append(el("div", "panel-note", "Truncated: not everything is shown."));
+  node.append(head, body);
+  node.open = panel.type !== "timeline";  // the activity feed already shows recent events
+  return node;
+}
+
+// Redraw only changed panels, so live updates keep scroll positions and open/closed state.
+function renderPanels(panels) {
+  const box = $("panels");
+  $("panelsCard").style.display = panels.length ? "" : "none";
+  $("panelCount").textContent = panels.length;
+  panels.forEach((panel, i) => {
+    const old = box.children[i], json = JSON.stringify(panel), key = JSON.stringify([panel.type, panel.title]);
+    if (old?.panelJson === json) return;
+    const node = panelNode(panel);
+    node.panelJson = json;
+    node.panelKey = key;
+    if (old?.panelKey === key) node.open = old.open;
+    if (old) old.replaceWith(node); else box.append(node);
+  });
+  while (box.children.length > panels.length) box.lastChild.remove();
+}
+// --- End of artifact panels ---
+
+// --- Run comparison ---
+// Run data is untrusted here too: draw it only with el() and table().
+let compareMode = false;
+let compareIds = [];  // in the order ticked; the first is the baseline
+let compareShown = "";
+
+function fill(box, nodes) {
+  while (box.lastChild) box.lastChild.remove();
+  box.append(...nodes);
+}
+
+function renderPicker(runs) {
+  compareIds = compareIds.filter(id => runs.some(r => r.run_id === id));  // forget runs that are gone
+  fill($("comparePicker"), runs.length ? runs.map(r => {
+    const row = el("label", "pick mono"), box = el("input");
+    box.type = "checkbox";
+    box.checked = compareIds.includes(r.run_id);
+    box.onchange = () => {
+      compareIds = compareIds.filter(id => id !== r.run_id);
+      if (box.checked) compareIds.push(r.run_id);
+      loadCompare();
+    };
+    const method = [r.guidance, r.seed == null ? null : `seed ${r.seed}`].filter(Boolean).join(" · ");
+    row.append(box, el("span", "", `${r.run_id} · ${r.task ?? "—"} · ${r.model ?? "—"} [${runStatus(r)}]${method ? "\n"+method : ""}`));
+    return row;
+  }) : [el("div", "panel-note", "No runs found.")]);
+}
+
+function compareCard(title, ...nodes) {
+  const card = el("div", "card");
+  card.append(el("div", "sec-title", title), ...nodes);
+  return card;
+}
+
+const num = n => n == null ? "—" : n.toLocaleString("en-US");
+const signed = n => n == null ? "—" : (n > 0 ? "+" : "") + num(n);
+const runStatus = r => r.status === "empty" && (r.grade || r.grade_summary) ? "graded" : r.status;
+const method = key => ({none:"Independent", example:"Guided · example", custom:"Guided · custom", legacy:"Guided · legacy"}[key] || key || "—");
+const tokens = (run, key) => (run.calls_without_usage && run[key] != null ? "≥ " : "") + num(run[key]);
+const limitLabel = "Replies cut off at token limit";
+function limitCount(r) {
+  if (r.length_stops == null) return "Not recorded";
+  const unknown = r.calls_without_finish;
+  return num(r.length_stops.length) + (unknown ? ` (${num(unknown)} ${unknown===1 ? "call" : "calls"} unknown)` : "");
+}
+
+function scoreCell(grade) {
+  if (!grade) return el("td", "none", "—");
+  if (grade.submission !== "submitted") return el("td", "bad", grade.error ? `${grade.submission}: ${grade.error}` : grade.submission);
+  const build = grade.build === "ok" ? "" : ` (build ${grade.build})`;
+  return el("td", grade.all_exact ? "ok" : "bad", `${num(grade.exact_count)}/${num(grade.total_cases)}${build}`);
+}
+
+function caseCell(c) {
+  const cls = {pass: "ok", fail: "bad", error: "err"}[c.outcome] || "none";
+  const label = c.outcome === "pass" || c.outcome === "missing" ? c.outcome : `${c.outcome}: ${c.result}`;
+  return el("td", cls, c.error ? `${label} (${c.error})` : label);
+}
+
+// One row per case or milestone, one column per run. Rows where runs disagree are highlighted.
+function matrix(heading, ids, rows, name, cell) {
+  return table([heading, ...ids], rows.map(row => {
+    const cells = [el("td", "", row.differs ? `≠ ${name(row)}` : name(row)), ...ids.map(id => cell(row.cells[id], id))];
+    if (row.differs) for (const td of cells) td.className = `${td.className || ""} differs`;
+    return cells;
+  }));
+}
+
+function renderCompare(data) {
+  const runs = data.runs, ids = runs.map(r => r.run_id), cards = [];
+  const labels = ids.map(id => id === data.baseline ? `${id} (baseline)` : id);
+  const row = (name, get) => [name, ...runs.map(get)];
+  const excluded = new Set(runs.filter(r => r.outcome === "infrastructure").map(r => r.run_id));
+  if (data.warnings.length) {
+    cards.push(compareCard("Comparability warnings", ...data.warnings.map(w => el("div", "alert", w.message))));
+  }
+  const summary = table(["Run", ...labels], [
+    row("Method", r => method(r.guidance)), row("Seed", r => r.seed),
+    row("Outcome", r => el("td", {solved:"ok",not_solved:"bad",infrastructure:"err"}[r.outcome] || "none",
+      r.outcome?.replaceAll("_"," ") ?? "—")),
+    row("Exact cases", r => excluded.has(r.run_id) ? "Excluded" : scoreCell(r.grade)),
+    row("Image / 100", r => excluded.has(r.run_id) ? "—" : num(r.grade?.image_score)),
+    row("Explanation +1", r => r.review?.explanation ?? "Not reviewed"),
+    row("Defect +1", r => r.review?.defect ?? "Not reviewed"),
+    row("Review evidence", r => r.review?.evidence || "—"),
+    row("Elapsed", r => fmtTime(r.elapsed_s)), row("Total tokens", r => tokens(r, "total_tokens")),
+    row("Prompt tokens", r => tokens(r, "prompt_tokens")), row("Output tokens", r => tokens(r, "completion_tokens")),
+    row(limitLabel, limitCount),
+    row("Calls", r => r.status==="empty" ? "—" : num(r.calls)), row("Task", r => r.task), row("Model", r => r.model),
+    row("Harness", r => r.status==="empty" && !r.harness_version ? "—" : `${r.harness ?? "—"} ${r.harness_version ?? ""}`.trim()),
+    row("Status", runStatus),
+    ...runs.some(r=>r.env_faults?.length || r.error) ? [row("Faults", r => r.env_faults?.map(f => `${f.component}: ${f.error}`).join("\n") || r.error || "—")] : [],
+    ...runs.some(r=>r.interventions?.length) ? [row("Interventions", r => r.interventions?.map(i => i.detail).join("\n") || "—")] : [],
+    ...runs.some(r=>r.retry_of) ? [row("Retry of", r => r.retry_of ? `${r.retry_of} · ${r.reason || "—"}` : "—")] : [],
+  ]);
+  cards.push(compareCard("Summary", summary, el("div","note",
+    "Only exact output solves a task. Bonuses require a separate review of the evidence. Total tokens include repeated prompts and guidance. ≥ indicates missing usage; — means unavailable.")));
+  if (data.deltas) {
+    const names = cases => cases == null ? "—" : cases.join(", ") || "None";
+    const change = (label, get) => [label,...data.deltas.map(get)];
+    const tokenChange = (d,key) => runs[0].calls_without_usage || runs.find(r=>r.run_id===d.run_id)?.calls_without_usage ? "—" : signed(d[key]);
+    cards.push(compareCard(`Change from ${data.baseline}`, table(["Run", ...ids.slice(1)], [
+      change("Exact cases",d=>signed(d.exact_count)), change("Total tokens",d=>tokenChange(d,"total_tokens")),
+      change("Output tokens",d=>tokenChange(d,"completion_tokens")), change("Seconds",d=>signed(d.elapsed_s)),
+      change("Improved",d=>names(d.improved)), change("Regressed",d=>names(d.regressed)),
+    ])));
+    if (data.case_matrix.length) cards.push(compareCard("Cases · ≠ marks differences",
+      matrix("Case", ids, data.case_matrix, row => row.case,
+        (c,id) => excluded.has(id) ? el("td","err","Excluded") : caseCell(c))));
+    cards.push(compareCard("Activity (not scored)", matrix("Milestone", ids, data.milestone_matrix, row => row.label,
+      reached => el("td", reached ? "ok" : "none", reached ? "✓" : "○"))));
+  }
+  if (data.settings_matrix?.length) {
+    // Keep the recorded settings with the summary even for mixed tasks.
+    const settings = table(["Setting", ...ids], data.settings_matrix.map(r => [
+      r.label, ...ids.map(id => el("td", r.differs ? "changed" : "", r.cells[id] ?? "—")),
+    ]));
+    if (data.deltas) cards.push(compareCard("Recorded settings", settings));
+    else cards.at(-1).append(settings);
+  }
+  fill($("compareResult"), cards);
+}
+
+async function loadCompare() {
+  const wanted = compareIds.join(",");
+  history.replaceState(null, "", `?compare=${encodeURIComponent(wanted)}`);
+  let data = null, message = "Tick two or more runs. The first one ticked is the baseline.";
+  if (compareIds.length > 1) {
+    try {
+      const res = await fetch(`/api/compare?runs=${encodeURIComponent(wanted)}`, {cache: "no-store"});
+      if (res.ok) data = await res.json(); else message = `Comparison failed (HTTP ${res.status}). Refresh and check the selected recordings.`;
+    } catch {
+      message = "Lost contact with the dashboard. Check the server and refresh.";
+    }
+  }
+  if (!compareMode || wanted !== compareIds.join(",")) return;  // the selection changed meanwhile
+  const shown = JSON.stringify(data ?? message);
+  if (shown === compareShown) return;
+  compareShown = shown;
+  if (data) renderCompare(data); else fill($("compareResult"), [el("div", "panel-note", message)]);
+}
+// --- End of run comparison ---
+
+const params = new URLSearchParams(location.search);
+let currentRun = params.get("run") || "", page = "", state, runs = [];
+let events = [], cursor = null, player, paused = false, revision = 0, lastList = 0;
+const pages = [...document.querySelectorAll("[data-page]")];
+const button = (text, fn, cls="") => {
+  const node = el("button", cls, text);
+  node.onclick = fn;
+  return node;
+};
+function card(title, ...body) {
+  const node = el("div","card");
+  node.append(el("h2","",title), ...body);
+  return node;
+}
+function facts(rows) {
+  const list = el("dl","facts");
+  for (const [key,value] of rows) list.append(el("dt","",key), el("dd","",value ?? "—"));
+  return list;
+}
+function metric(title, value, sub, cls="") {
+  const item = el("div","metric");
+  item.append(el("div","label",title),el("div","value "+cls,value),el("div","note",sub));
+  return item;
+}
+function modal(title,...nodes) {
+  $("modalTitle").textContent = title;
+  $("modalBody").replaceChildren(...nodes);
+  $("modalBody").scrollTop = 0;
+  $("modal").showModal();
+}
+async function getJSON(path, values={}) {
+  const res = await fetch("/api/"+path+"?"+new URLSearchParams({run:currentRun,...values}));
+  if (!res.ok) throw Error(`Cannot read ${path} (HTTP ${res.status}).`);
+  return res.json();
+}
+async function inspect(path, values) {
+  const run = currentRun;
+  try {
+    const d = await getJSON(path, values);
+    if (run !== currentRun) return;
+    if (path === "file") return modal(d.path, el("pre","",d.content));
+    const nodes = [facts([["Purpose",d.purpose],["Finish",d.finish_reason],["Elapsed",fmtTime(d.elapsed_s)],
+      ["Prompt",num(d.usage?.prompt_tokens)],["Output",num(d.usage?.completion_tokens)]])];
+    if (d.content) nodes.push(el("h3","","Assistant"),el("pre","",d.content));
+    if (d.tool_calls?.length) nodes.push(el("h3","","Tools"),el("pre","",JSON.stringify(d.tool_calls,null,2)));
+    if (d.thinking_full) nodes.push(el("h3","","Thinking"),el("pre","",d.thinking_full));
+    modal(`Call #${d.call}`, ...nodes);
+  } catch(err) {
+    if (run === currentRun) modal("Unavailable",el("p","",`${err.message} Refresh to check for a newer recording.`));
+  }
+}
+const preview = (src,name) => "/api/preview?"+new URLSearchParams({run:currentRun,src,name});
+function openImage(alt,url) {
+  const large = el("img");
+  large.src = url;
+  large.alt = alt;
+  large.onerror = () => large.replaceWith(el("p","err","Image unavailable. Refresh to check the current files."));
+  modal(alt, large);
+}
+function picture(label,url,alt=label,loading="lazy") {
+  const node = button(label, () => openImage(alt,url), "picture");
+  const missing = () => {
+    node.disabled = true;
+    node.append(el("div","missing","Unavailable"));
+  };
+  if (url) {
+    const img = el("img");
+    img.alt = alt;
+    img.loading = loading;
+    img.onerror = () => { img.remove(); missing(); };
+    img.src = url;
+    node.append(img);
+  } else missing();
+  return node;
+}
+function summary() {
+  const s = state.snapshot, grade = state.grade?.summary;
+  const scripted = state.scripted, infra = s.status === "infrastructure";
+  const recorded = state.has_journal;
+  $("name").textContent = `${s.task} / ${s.run_id}`;
+  const status = runStatus(s);
+  $("status").textContent = status;
+  $("status").className = infra ? "err" : status === "running" ? "ok" : ["complete","graded"].includes(status) ? "note" : "bad";
+  $("subtitle").textContent = scripted
+    ? "Scripted recording · No model inference" + (state.control ? ` · ${state.control} control` : "")
+    : [s.model === "?" ? "Model unavailable" : s.model, s.seed == null ? null : `Seed ${s.seed}`].filter(Boolean).join(" · ");
+  $("pause").hidden = !["running","empty"].includes(s.status) || !!grade;
+  $("pause").textContent = paused ? "Resume updates" : "Pause updates";
+  const notices = [];
+  if (infra) notices.push("Infrastructure failure. Excluded from solves. Fix the fault, run ./rebench doctor, then retry with a new run ID.");
+  else if (["interrupted","failed"].includes(s.status)) notices.push("Run stopped early. Inspect incidents in the timeline and check the endpoint before retrying.");
+  if (s.error) notices.push(s.error);
+  if (s.length_stops?.length) {
+    const last = s.length_stops.at(-1);
+    notices.push(`${limitLabel}: ${limitCount(s)}. Latest: call #${num(last.call)} · ${fmtTime(last.elapsed_s)} · ${num(last.completion_tokens)} output tokens.`);
+  }
+  for (const f of s.env_faults || []) notices.push(`${fmtTime(f.t)} · ${f.component}: ${f.error}`);
+  if (s.retry_of) notices.push(`Retry of ${s.retry_of}: ${s.reason || "Reason unavailable"}`);
+  if (grade && grade.build !== "ok" && !infra) notices.push(
+    `${grade.error || `Build: ${grade.build || "unknown"}`}. Check the submission and compiler requirements, then regrade.`);
+  if (s.calls_without_usage && !scripted && s.total_tokens != null)
+    notices.push(`Usage missing for ${s.calls_without_usage} calls. Token counts are lower bounds.`);
+  $("notices").replaceChildren(...notices.map(n => el("div","alert",n)));
+  const stats = [];
+  if (grade && !infra) {
+    const scored = grade.total_cases > 0 && grade.build === "ok";
+    stats.push(metric("Exact cases", scored ? `${grade.exact_count} / ${grade.total_cases}` : "—",
+      scored ? grade.all_exact ? "Solved" : "Not solved" : "No graded output", scored ? grade.all_exact ? "ok" : "bad" : ""));
+    if (grade.image_score != null) stats.push(metric("Image score",scored ? `${grade.image_score} / 100` : "—","Similarity only"));
+    if (grade.legacy_5_exact != null) stats.push(metric("Legacy 5",grade.legacy_5_exact ? "Exact" : "Inexact","Subset"));
+    stats.push(metric("Build",grade.build === "ok" ? "Passed" : grade.build ?? "—",grade.submission === "submitted" ? "Submission received" : grade.submission ?? "—"));
+  }
+  if (recorded || !grade) {
+    stats.push(metric("Elapsed",fmtTime(s.elapsed_s),s.status==="running" ? "At last event" : "Recorded time"),
+      metric("Calls",recorded ? num(s.calls) : "—",scripted ? "Scripted" : recorded ? `${s.compactions} compaction${s.compactions===1 ? "" : "s"}` : "Not recorded"));
+    if (!scripted) stats.push(metric("Total tokens",tokens(s,"total_tokens"),s.total_tokens == null ? "Not recorded" : `${tokens(s,"completion_tokens")} output`));
+    if (!grade) stats.push(metric("Last prompt / window",s.context_pct == null ? "—" : `${s.context_pct}%`,
+      `${num(s.last_prompt_tokens)} / ${num(s.context_limit)}`),metric("Shell",recorded ? num(s.shell_calls) : "—",
+      recorded ? `${s.shell_errors} nonzero exits` : "Not recorded"));
+  }
+  $("summary").replaceChildren(...stats);
+  $("playRecording").hidden = !recorded || page==="activity" || s.status==="running";
+}
+
+// Probe original PNG samples, never the scaled on-screen pixels or the amplified difference.
+async function pixelProbe(strip, output, peak) {
+  const images = [...strip.querySelectorAll("img")];
+  if (images.length !== 3) return;
+  try {
+    await Promise.all(images.map(img=>img.decode()));
+  } catch { return; }
+  const {naturalWidth:w, naturalHeight:h} = images[0];
+  if (w*h > 65536 || images.some(img=>img.naturalWidth!==w || img.naturalHeight!==h)) return;
+  const ctx = el("canvas").getContext("2d",{willReadFrequently:true});
+  const readout = el("output","row"), coords = el("span");
+  readout.setAttribute("aria-label","Expected RGB, submitted RGB, signed difference");
+  const inputs = [w,h].map((size,i)=>{
+    const label = el("label","",i ? "Y " : "X "), input = el("input");
+    input.type = "number";
+    input.inputMode = "numeric";
+    input.min = 0;
+    input.max = size-1;
+    input.onchange = () => show(...inputs.map(n=>Math.max(0,Math.min(+n.max,Math.trunc(+n.value)))));
+    input.onkeydown = e => { if (e.key==="Enter") input.blur(); };
+    label.append(input);
+    coords.append(label);
+    return input;
+  });
+  function show(x,y) {
+    inputs[0].value = x;
+    inputs[1].value = y;
+    const [a,b] = images.slice(0,2).map(img=>{
+      ctx.drawImage(img,x,y,1,1,0,0,1,1);
+      return [...ctx.getImageData(0,0,1,1).data].slice(0,3);
+    });
+    const samples = [a,b].map(rgb=>{
+      const swatch = el("i","swatch");
+      swatch.style.backgroundColor = `rgb(${rgb.join(",")})`;
+      return [swatch,el("span","",rgb.join(", "))];
+    });
+    readout.replaceChildren(...samples[0],el("span","","→"),...samples[1],
+      el("b","",`Δ ${b.map((v,i)=>signed(v-a[i])).join(", ")}`));
+  }
+  function reset() { show(peak%w, Math.floor(peak/w)); }
+  output.append(el("strong","","RGB"),coords,readout,button("Peak error",reset,"link"));
+  output.hidden = false;
+  reset();
+  for (const img of images) img.onpointermove = e => {
+    if (e.pointerType==="touch") return;  // scrolling must not reset a typed coordinate
+    const rect = img.getBoundingClientRect(), scale = Math.min(rect.width/w,rect.height/h);
+    const x = Math.floor((e.clientX-rect.left-rect.width/2)/scale+w/2);
+    const y = Math.floor((e.clientY-rect.top-rect.height/2)/scale+h/2);
+    if (x>=0 && y>=0 && x<w && y<h) show(x,y);
+  };
+}
+
+function gradeView() {
+  const grade = state.grade, s = state.snapshot, root = $("results");
+  if (!grade) {
+    root.key = "";
+    root.replaceChildren(card("No grade yet",el("p","",s.status === "running" ? "The investigation is still running."
+      : "Run the grader on this recording, then refresh. A completed run alone does not establish a solve.")));
+    return;
+  }
+  const key = JSON.stringify([currentRun,grade,state.has_review_md,s.status]);
+  if (root.key === key) return;
+  root.key = key;
+  root.replaceChildren();
+  const entries = Object.entries(grade.cases || grade.images || {});
+  if (entries.some(([,v]) => v.review_images)) {
+    const split = el("div","split"), cases = card("Cases"), picker = el("select"), detail = el("div","card");
+    cases.className += " case-list";
+    picker.id = "casePicker";
+    picker.setAttribute("aria-label","Select case");
+    function show(index) {
+      const [name,v] = entries[index];
+      picker.selectedIndex = index;
+      [...cases.querySelectorAll("button")].forEach((b,i) => b.setAttribute("aria-pressed",String(i===index)));
+      const top = el("div","spread"), exact = v.result === "exact";
+      top.append(el("h2","mono",name),el("strong",exact ? "ok" : "bad",
+        exact ? "✓ Exact match" : v.result === "pixels" ? `${num(v.pixels)} pixels differ` : v.result));
+      const strip = el("div","triptych");
+      for (const [k,label] of [["expected","Expected"],["submitted","Submitted"],["difference","Difference ×16"]]) {
+        const path = v.review_images?.[k];
+        // The probe calls decode() immediately, before lazy loading would start.
+        strip.append(picture(label, path && preview("grade",path), `${name} · ${label}`, "eager"));
+      }
+      const stats = el("div","case-stats");
+      for (const [label,value] of [["Case score",v.score],["Wrong pixels",v.percent == null ? null : `${v.percent}%`],
+        ["Max error",v.max],["Mean absolute error",v.mean_abs],["RGB SHA-256",v.sha256?.slice(0,16)]]) {
+        if (value == null) continue;
+        const stat = el("div","note",label);
+        stat.append(el("strong","",value));
+        stats.append(stat);
+      }
+      const probe = el("div","probe");
+      probe.hidden = true;
+      detail.replaceChildren(top, strip, probe, stats, el("p","note separator",
+        "Submitted pixels come from the graded program. Differences show absolute RGB errors multiplied by 16 and clipped at 255."));
+      if (v.peak_pixel_index != null) pixelProbe(strip,probe,v.peak_pixel_index);
+      if (!exact && v.result !== "pixels") detail.append(el("pre","",JSON.stringify(v,null,2)));
+    }
+    entries.forEach(([name,v],i) => {
+      const exact = v.result==="exact", label = exact ? "✓ Exact" : v.result === "pixels" ? "Mismatch" : v.result;
+      const b = button(name,()=>show(i));
+      b.append(el("small",exact ? "ok" : "bad",label));
+      cases.append(b);
+      picker.add(new Option(`${name} · ${label}`,name));
+    });
+    picker.onchange = () => show(picker.selectedIndex);
+    split.append(cases, picker, detail);
+    root.append(split);
+    show(0);
+  } else if (entries.length) {
+    root.append(card("Cases",table(["Case","Result","Evidence"],entries.map(([name,{result,...rest}]) =>
+      [name, el("td",result==="exact" ? "ok" : "bad",result), JSON.stringify(rest)]))));
+  }
+  const review = card("Review"), title = el("div","spread");
+  title.append(review.firstChild);
+  if (state.has_review_md) title.append(button("Open REVIEW.md",()=>inspect("file",{path:"__REVIEW__.md"})));
+  review.append(title);
+  if (s.task==="snake") {
+    const r = grade.review;
+    const bonus = k => r?.[k] === "yes" ? "+1" : r?.[k] === "no" ? "Not awarded" : "Not reviewed";
+    const human = el("div","row");
+    human.append(el("strong","",`Explanation · ${bonus("explanation")}`),el("strong","",`Defect identification · ${bonus("defect")}`));
+    review.append(human,el("p","note","Only exact output on every case solves the task. A reviewer can award +1 for each supported finding, independently of the solve."));
+    if (r?.evidence) review.append(el("pre","",r.evidence));
+  }
+  const c = grade.citation_coverage;
+  if (c) review.append(el("p","note",c.claims_total===0 ? "No claims to check." :
+    `Claims with a cited address in recorded disassembly results: ${num(c.claims_observed_in_ida_code)} / ${num(c.claims_total)}. ` +
+    "An address unobserved here may still have been examined. Separate objdump runs are untracked. Check what each instruction proves."));
+  if (grade.report) review.append(button("Inspect submission report",()=>modal("Submission report",el("pre","",JSON.stringify(grade.report,null,2))),"link"));
+  root.append(review);
+}
+
+function drawFeed() {
+  const term = $("search").value.trim().toLowerCase(), group = $("filter").value;
+  const end = cursor ?? events.length, latest = events[end-1];
+  $("position").max = String(Math.max(1,events.length));
+  $("position").value = end;
+  $("progress").textContent = `${num(end)} / ${num(events.length)} · ${fmtTime(latest?.t)}`;
+  $("replay").disabled = !events.length;
+  $("replay").textContent = player ? "Pause replay" : cursor != null && end < events.length ? "Play" : "Replay";
+  $("latest").disabled = cursor == null;
+  const feed = $("feed"), rows = [];
+  for (let i = end-1; i >= 0; i--) {
+    const e = events[i];
+    const limited = e.kind==="usage" && e.status==="length";
+    if (group && e.group !== group && !(limited && group==="incidents")) continue;
+    if (term && !`${e.title} ${e.detail} ${e.call || ""}`.toLowerCase().includes(term)) continue;
+    if (rows.length === 80) {
+      rows.push(button("Earlier events",()=>seek(i+1)));
+      break;
+    }
+    const line = el("div","event"), body = el("div"), head = el("div","spread");
+    const color = limited || e.group==="incidents" ? "err" : e.status==="error" || e.kind==="shell_end" && e.status ? "bad"
+      : e.kind==="milestone" ? "ok" : "";
+    head.append(el("strong",color,e.title));
+    // Old recordings only have the counter when the result arrived.
+    if (e.kind==="tool_result" && (!("received_at_call" in e) || e.call==null)) {
+      const receipt = e.received_at_call ?? e.call;
+      head.append(el("small","mono","Origin unknown" + (receipt == null ? "" : ` · Received at call #${receipt}`)));
+    } else if (e.call != null) head.append(state.has_calls ?
+      button(`Inspect call #${e.call}`,()=>inspect("call",{n:e.call}),"link") : el("small","mono",`Call #${e.call}`));
+    body.append(head);
+    if (e.detail) body.append(el("pre","",e.detail));
+    if (e.kind==="preview_read") {
+      const image = state.gallery.find(g=>g.call===e.call);
+      if (image) body.append(button("Open image",()=>openImage(image.label,image.url),"link"));
+    }
+    line.append(el("time","",fmtTime(e.t)),body);
+    rows.push(line);
+  }
+  feed.replaceChildren(...(rows.length ? rows : [el("p","note",events.length ? "No matching events at this position." : "No journal entries recorded.")]));
+}
+function stopReplay() {
+  clearInterval(player);
+  player = null;
+}
+function seek(position) {
+  stopReplay();
+  cursor = position;
+  drawFeed();
+  $("feed").scrollTop = 0;
+}
+$("position").oninput = () => seek(+$("position").value);
+$("latest").onclick = () => seek(null);
+$("search").oninput = $("filter").onchange = drawFeed;
+$("replay").onclick = () => {
+  if (player) return seek(cursor);
+  cursor = cursor == null || cursor >= events.length ? 1 : cursor;
+  $("feed").scrollTop = 0;
+  player = setInterval(() => {
+    cursor = Math.min(events.length, cursor+1);
+    if (cursor===events.length) stopReplay();
+    drawFeed();
+  }, 900);
+  drawFeed();
+};
+function activity() {
+  const s = state.snapshot, g = s.gpu?.latest;
+  const tools = $("inspect");
+  tools.replaceChildren(el("h2","","Run totals"),el("p","note","Replay advances one event at a time. Totals cover the whole recording."));
+  if (state.has_journal) tools.append(facts([
+    ["Shell exits ≠ 0",`${s.shell_errors} / ${s.shell_calls}`],["Code addresses",num(s.ida_code_addrs)],
+    ["Emulator OK",`${s.emu_ok} / ${s.emu_calls}`],["Images viewed",num(s.previews.length)],
+    ["Prompt tokens",tokens(s,"prompt_tokens")],["Output tokens",tokens(s,"completion_tokens")],
+    ["Last prompt / window",`${num(s.last_prompt_tokens)} / ${num(s.context_limit)}`],
+    ["Decode speed, all timed replies",s.avg_decode_tps==null ? "—" : `${num(s.avg_decode_tps)} tok/s`],
+    [limitLabel,limitCount(s)],
+    ["GPU °C",g?.temp_c == null ? "—" : `${num(g.temp_c)} · peak ${num(s.gpu.peak_temp_c)}`],
+    ...(g ? [["VRAM MiB",num(g.mem_used_mib)],["GPU busy",g.busy_pct == null ? "—" : `${num(g.busy_pct)}%`]] : []),
+  ]));
+  for (const alert of s.alerts) if (!alert.startsWith("TOKEN_LIMIT:")) tools.append(el("div","alert",alert));
+  const img = state.gallery.findLast(g=>g.src==="viewed") || state.gallery.at(-1);
+  $("latestImage").hidden = !img;
+  if (img) $("latestImage").replaceChildren(picture(img.label,img.url));
+  $("milestones").replaceChildren(...state.milestone_defs.map(m=>{
+    const done = s.milestones.includes(m.key), row = el("div","check");
+    const label = state.scripted && m.key==="inspected_preview_image" ? "Attached preview to request" : m.label;
+    row.append(el("span",done ? "ok" : "none",done ? "✓" : "○"),el("span",done ? "" : "none",label));
+    return row;
+  }));
+  drawFeed();
+}
+
+function drawFiles() {
+  const q = $("fileSearch").value.toLowerCase();
+  const files = Object.entries(state.snapshot.work_files).filter(([name])=>name.toLowerCase().includes(q));
+  $("fileCount").textContent = `${num(files.length)} files`;
+  $("files").replaceChildren(...files.map(([name,size])=>{
+    const node = button(name,()=>name.toLowerCase().endsWith(".png") ?
+      openImage(name,preview("work",name)) : inspect("file",{path:name}));
+    node.append(el("small","",`${num(size)} B`));
+    return node;
+  }));
+}
+$("fileSearch").oninput = drawFiles;
+
+async function setup() {
+  const run = currentRun, d = await getJSON("setup");
+  if (run !== currentRun) return;
+  const s = state.snapshot;
+  const settings = card("Recorded settings", facts([
+    ["OpenCode model ID",d.native_model_id],["Server alias",d.model_alias],["Harness",[d.harness,d.harness_version].filter(Boolean).join(" ") || "—"],
+    ["Seed",d.seed],["Temperature",d.temperature],["Reasoning",d.reasoning_effort],["Context",num(d.context)],["Micro-batch",num(d.ubatch)],
+    ["Call limit","max_calls" in d ? d.max_calls == null ? "Unlimited" : `${num(d.max_calls)} · smoke test` : "—"],
+    ["Tools",d.tools?.join(", ") || "—"],["Method",method(d.guidance)],["Retry of",d.retry_of],["Reason",d.reason],
+  ]));
+  const timing = card("Timing",facts([["Model",fmtTime(s.timing?.model_s)],["Shell",fmtTime(s.timing?.shell_s)],["Cooling",fmtTime(s.timing?.cooling_s)]]));
+  if (d.description) settings.append(el("p","note",d.description));
+  const root = $("setup");
+  root.replaceChildren(settings, timing);
+  for (const i of s.interventions || []) timing.append(el("div","alert",`${fmtTime(i.t)} · ${i.kind}: ${i.detail}`));
+  for (const [key,title] of [["assignment","Assignment"],["guidance_text","Guidance"],["environment","Environment"]]) {
+    const block = el("details","card");
+    const text = typeof d[key] === "string" ? d[key] : JSON.stringify(d[key],null,2);
+    block.append(el("summary","",title),el("pre","",text || (key==="guidance_text" && d.guidance==="none" ? "No guidance." : "Not recorded.")));
+    root.append(block);
+  }
+  const hashes = Object.entries(d).filter(([k])=>k.endsWith("_sha256"));
+  if (hashes.length) root.append(card("SHA-256",facts(hashes)));
+}
+
+function showError(err) {
+  $("error").textContent = `${err.message} Check the dashboard server and recording, then refresh.`;
+}
+function drawPage() {
+  if (page==="activity") activity();
+  if (page==="results") gradeView();
+  if (page==="setup") setup().catch(showError);
+  if (page==="filesPage") {
+    drawFiles();
+    $("galleryCard").hidden = !state.gallery.length;
+    $("gallery").replaceChildren(...state.gallery.map(g=>picture(g.label,g.url)));
+    const run = currentRun;
+    getJSON("panels").then(d=>{ if (run === currentRun) renderPanels(d.panels); }).catch(showError);
+  }
+}
+function openPage(next) {
+  if (page !== next) stopReplay();
+  page = next;
+  $("playRecording").hidden = !events.length || page==="activity" || state.snapshot.status==="running";
+  for (const b of pages) {
+    b.setAttribute("aria-current",String(b.dataset.page===page));
+    $(b.dataset.page).hidden = b.dataset.page!==page;
+  }
+  drawPage();
+}
+for (const b of pages) b.onclick = () => openPage(b.dataset.page);
+$("playRecording").onclick = () => {
+  cursor = null;
+  $("search").value = $("filter").value = "";
+  openPage("activity");
+  $("replay").click();
+};
+
+function filterRuns() {
+  const query = $("findRun").value.toLowerCase();
+  for (const row of $("comparePicker").children) row.hidden = !row.textContent.toLowerCase().includes(query);
+}
+$("findRun").oninput = filterRuns;
+function chooseRun(id) {
+  currentRun = id;
+  stopReplay();
+  page = "";
+  paused = false;
+  events = [];
+  state = null;
+  cursor = null;
+  $("run").hidden = true;
+  $("search").value = $("filter").value = $("fileSearch").value = "";
+  $("setup").replaceChildren();
+  renderPanels([]);
+  history.replaceState(null,"","?"+new URLSearchParams({run:id}));
+  refresh();
+}
+async function refresh(relist=false) {
+  const mine = ++revision;
+  try {
+    $("error").textContent = "";
+    if (relist || Date.now()-lastList>15000) {
+      const data = await getJSON("runs");
+      if (mine!==revision) return;
+      lastList=Date.now();
+      if (JSON.stringify(data)!==JSON.stringify(runs) || !runs.length) {
+        runs = data;
+        $("runSelect").replaceChildren(...runs.map(r=>new Option(`${r.run_id} · ${runStatus(r)}`,r.run_id)));
+        renderPicker(runs);
+        filterRuns();
+      }
+      if (!currentRun && runs.length) currentRun = runs[0].run_id;
+      $("runSelect").value = currentRun;
+    }
+    if (compareMode) return await loadCompare();
+    $("empty").hidden = !!currentRun;
+    if (!currentRun) {
+      $("empty").replaceChildren(el("h2","","No recordings yet"),el("p","","Start a run in this state directory, or open the scripted recording with ./rebench demo."));
+      return;
+    }
+    const d = await getJSON("state",{after:events.length});
+    if (mine!==revision) return;
+    const newStatus = state?.snapshot.status!==d.snapshot.status;
+    state=d;
+    if (!d.offset) events=[];
+    for (const e of d.timeline) events.push(e);
+    $("run").hidden = false;
+    if (cursor != null && cursor>events.length) cursor=null;
+    summary();
+    if (!page) openPage(d.grade && d.snapshot.status!=="infrastructure" ? "results" : "activity");
+    else if (page==="results" || page==="activity" && !player && cursor==null && (d.timeline.length || newStatus || relist)
+             || page==="filesPage" || page==="setup" && relist) drawPage();
+  } catch(err) {
+    if (mine===revision) showError(err);
+  }
+}
+function compare(on) {
+  compareMode = on;
+  stopReplay();
+  $("compareBtn").textContent = on ? "Back to run" : "Compare";
+  $("runSelect").hidden = on;
+  $("comparison").hidden = !on;
+  $("run").hidden = on || !state;
+  $("empty").hidden = true;
+  if (on) {
+    if (!compareIds.length && currentRun) compareIds.push(currentRun);
+    renderPicker(runs);
+    filterRuns();
+  } else history.replaceState(null,"",currentRun ? `?run=${encodeURIComponent(currentRun)}` : "/");
+  refresh(true);
+}
+$("clear").onclick = () => { compareIds=[]; renderPicker(runs); filterRuns(); loadCompare(); };
+$("compareBtn").onclick = () => compare(!compareMode);
+$("close").onclick = () => $("modal").close();
+$("refresh").onclick = () => refresh(true);
+$("runSelect").onchange = e => chooseRun(e.target.value);
+$("pause").onclick = () => {
+  paused = !paused;
+  if (!paused) refresh(true);
+  else { revision++; $("pause").textContent = "Resume updates"; }
+};
+const theme = value => document.documentElement.dataset.theme = value;
+theme(matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light");
+$("theme").onclick = () => theme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+compareIds = [...new Set((params.get("compare")||"").split(",").filter(Boolean))];
+if (params.has("compare")) {
+  compareMode = true;
+  $("runSelect").hidden = true;
+  $("comparison").hidden = false;
+  $("compareBtn").textContent = "Back to run";
+}
+async function poll() {
+  if (!document.hidden && (!paused || compareMode)) await refresh();
+  const active = !compareMode && (!state || state.snapshot.status==="running" || !state.grade && state.snapshot.status==="empty");
+  setTimeout(poll, active ? 2500 : 15000);
+}
+poll();
+</script>
+</body>
+</html>
