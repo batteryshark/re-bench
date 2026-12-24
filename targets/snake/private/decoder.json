@@ -1,0 +1,39 @@
+{
+  "exe_sha256": "53c1de0790d4b6ffa547f492e4eb5f36692f74e32a73e9bb6b9fa5458be4687d",
+  "le_offset": 47168,
+  "objects": [
+    {
+      "base": 65536,
+      "size": 24305,
+      "flags": 8261
+    },
+    {
+      "base": 131072,
+      "size": 429376,
+      "flags": 8259
+    }
+  ],
+  "decoder": {
+    "entry": 70208,
+    "convention": "Watcom register, near return, no stack arguments",
+    "eax": "file bytes",
+    "edx": "file size",
+    "ebx": "output buffer",
+    "ecx": "output buffer size, at least 8 + 3*width*height",
+    "returns": "eax = 8 + 3*width*height, or 0 on error",
+    "output": "u32le width, u32le height, RGB8 top-down",
+    "preserves": "esi edi ebp; eax ebx ecx edx are clobbered",
+    "stack_bytes": 256,
+    "segments": "flat ds = es = ss, direction flag clear",
+    "bss": "the EXE's data object at its full in-memory size, writable; no other setup"
+  },
+  "files": {
+    "BLOCKS.SNR": "8f29de3f3f29ee73c2810339bd8c67d68ddbe6916848db6fbab7824df9fcf7ea",
+    "CHROMA.SNR": "83504f598826fc5ae96240cfbc5000a61e8459b0711796b0ba8e9a36a0fd035a",
+    "DETAIL.SNR": "c9822c7e64b2781089d42113ca70986c2d8a2ab6f5650f5aec3186bf51212835",
+    "FIELD.SNR": "507f5f213708d938146ab451a5fc5ba77dba7695c29b70b9897d253a31b37a78",
+    "HELP.SNR": "5b31f2ffbba00330a70001c08727154fcb03b97f5c164428bd179f2153ab2188",
+    "OVER.SNR": "1d6f43ea52d370996561c5bae474d0f1223bdf20d6c104231ba43a99130b8bbb",
+    "TITLE.SNR": "83ec66984cf2ace0929806e02f4b76cac9b8093e86d119de3ec67209bfdffd4f"
+  }
+}

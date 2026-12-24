@@ -1,0 +1,14 @@
+{
+  "task": "snake",
+  "model": "scripted",
+  "context": 32768,
+  "harness": "opencode",
+  "harness_version": "2.6.7",
+  "oracle_sha256": "235e44baaa036d549b9f8cd6a983db21dd20fa3aa0360fab49298c139a1953b6",
+  "sample_sha256": "83ec66984cf2ace0929806e02f4b76cac9b8093e86d119de3ec67209bfdffd4f",
+  "assignment_sha256": "0a3db8aaf927eb2ae1afe71336501db6c27e32b4bb5add77657ad89b09ea1c5f",
+  "scripted": true,
+  "control": "NEAR_MISS",
+  "guidance": "legacy",
+  "description": "Recorded OpenCode test with a scripted responder and the NEAR_MISS control. No model inference. The assignment included the older built-in guidance. This excerpt keeps measured timings and tool activity; prompts, call payloads and the shell body are omitted."
+}

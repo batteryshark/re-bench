@@ -1,0 +1,24 @@
+#!/usr/bin/python3 -IBS
+"""The agent CLI's shell (`SHELL=/tools/bash`): run `-c <command>` in the candidate's sandbox, not here."""
+import json
+import os
+import socket
+import sys
+
+request = [*sys.argv[1:], os.getcwd()]
+reply = b""
+try:
+    with socket.socket(socket.AF_UNIX) as ch:
+        ch.connect("/shell.sock")
+        ch.sendall((json.dumps(request) + "\n").encode())
+        with ch.makefile("rb") as f:
+            reply = f.readline()
+except OSError:
+    pass
+if not reply.endswith(b"\n"):
+    print("[gym] Environment fault. Your command did not cause it. The shell service did not answer.", file=sys.stderr)
+    raise SystemExit(125)
+status, out, err = json.loads(reply)
+sys.stdout.write(out)
+sys.stderr.write(err)
+raise SystemExit(status)

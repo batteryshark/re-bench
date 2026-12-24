@@ -1,0 +1,149 @@
+#!/usr/bin/python3 -BEs
+"""usage: ./rebench COMMAND [options]
+
+  doctor    check this machine with the candidate's own tools; no model needed
+  controls  grade three known submissions, to check the grader itself
+  demo      replay a scripted recording in the dashboard; no model was involved
+  run       start one Snake attempt, then grade it
+  watch     serve the dashboard for running and finished attempts
+  grade     grade a run again, or grade another agent's files
+  compare   put runs side by side, baseline first
+  handout   copy only what your own agent may see into a new directory
+
+Every command takes --help. To avoid repeating options to `run`, set
+RE_BENCH_SERVER_URL, RE_BENCH_MODEL_ALIAS and RE_BENCH_CTX.
+"""
+import atexit
+import errno
+import os
+from pathlib import Path
+import re
+from shutil import copyfile
+import sys
+from tempfile import TemporaryDirectory
+
+ROOT = Path(__file__).resolve().parent
+SNAKE = ROOT / "targets/snake"
+DEMO = ROOT / "assets/demo"
+HELP = {
+    "controls": """usage: rebench controls
+
+Grade a correct submission and two deliberately flawed ones through the normal
+grader. Prints exact cases and image score for each. Exits 1 if the reference
+does not get 7/7, or the flawed ones 1/7 and 0/7. Uses no model or OpenCode.""",
+    "handout": """usage: rebench handout NEW_DIRECTORY
+
+Create NEW_DIRECTORY with the game, one picture, their licenses and TASK.md, for
+an agent that re-bench does not run. Grade its files with:
+rebench grade --work NEW_DIRECTORY --out REVIEW_DIRECTORY""",
+}
+SETTINGS = {
+    "RE_BENCH_SERVER_URL": "--server-url",
+    "RE_BENCH_MODEL_ALIAS": "--model-alias",
+    "RE_BENCH_CTX": "--ctx",
+}
+
+
+def controls():
+    """Grade the reference and its two flawed variants through the normal grader."""
+    from re_bench import grader
+    from re_bench.tasks import load_task
+
+    source = (SNAKE / "reference/answer.c").read_text()
+    report = (SNAKE / "reference/submit.json").read_bytes()
+    flaws = re.findall(r"^#if (\w+)$", source, re.M)  # each one switches on a deliberate error
+    plan = [("reference", "", 7), *zip(("flawed A", "flawed B"), flaws, (1, 0), strict=True)]
+    passed = True
+    for label, flaw, expected in plan:
+        with TemporaryDirectory(prefix="re_bench_control_") as tmp:
+            work = Path(tmp)
+            (work / "answer.c").write_text((f"#define {flaw} 1\n" if flaw else "") + source)
+            (work / "submit.json").write_bytes(report)
+            result = grader.grade_workspace(work, task=load_task("snake"))["summary"]
+        ok = (result["exact_count"], result["total_cases"]) == (expected, 7)
+        passed &= ok
+        print(f"{'ok  ' if ok else 'FAIL'}  {label:<9}  {result['exact_count']}/{result['total_cases']} exact"
+              f" (expected {expected}/7)  image score {result['image_score']}", flush=True)
+    return 0 if passed else 1
+
+
+def handout(args):
+    """Copy the game, one picture, their licenses and the task text. Nothing else is safe to share."""
+    if len(args) != 1 or args[0].startswith("-"):
+        print(HELP["handout"], file=sys.stderr)
+        return 2
+    dest = Path(args[0])
+    try:
+        dest.mkdir()
+    except OSError as exc:
+        print(f"rebench handout: {exc.strerror}: {dest}. Name a new directory.", file=sys.stderr)
+        return 2
+    dest.chmod(0o755)  # the grader refuses a directory that others can write to
+    for name in ("SNAKE.EXE", "TITLE.SNR", "NOTICE.TXT", "OWLICENS.TXT"):
+        copyfile(SNAKE / "dist" / name, dest / name)
+    copyfile(ROOT / "docs/own-agent-task.md", dest / "TASK.md")
+    copyfile(ROOT / "docs/own-agent-license.txt", dest / "LICENSE.TXT")
+    print(f"Give your agent {dest}/ and nothing else from this repository.\n"
+          f"Then: ./rebench grade --work {dest} --out {dest}-review")
+    return 0
+
+
+def main(command="", *args):
+    if command in ("", "-h", "--help"):
+        print(__doc__.strip())
+        return 0 if command else 2
+    if command in HELP and args and args[0] in ("-h", "--help"):
+        print(HELP[command])
+        return 0
+    if command == "controls":
+        if args:
+            print(HELP["controls"], file=sys.stderr)
+            return 2
+        return controls()
+    if command == "handout":
+        return handout(list(args))
+
+    if command == "doctor":
+        from re_bench.runner import main as start
+        args = ("--task", "snake", "--doctor", *args)
+    elif command == "run":
+        from re_bench.runner import main as start
+        saved = [word for name, flag in SETTINGS.items() if os.environ.get(name)
+                 for word in (flag, os.environ[name])]
+        args = ("--task", "snake", "--auto-grade", *saved, *args)  # a later option wins
+    elif command == "grade":
+        from re_bench.grader import main as start
+        args = ("--task", "snake", *args)
+    elif command == "watch":
+        from re_bench.web import main as start
+    elif command == "demo":
+        if not DEMO.is_dir():
+            print("rebench demo: assets/demo is missing from this copy", file=sys.stderr)
+            return 2
+        from re_bench.web import main as start
+        if not {"-h", "--help"} & set(args):
+            print("Scripted recording: a fixed script made these tool calls. No model was involved.", flush=True)
+        args = ("--state-root", str(DEMO), *args)
+    elif command == "compare":
+        from re_bench.compare import main as start
+    else:
+        print(f"rebench: no command {command!r}\n\n{__doc__.strip()}", file=sys.stderr)
+        return 2
+    sys.argv[0] = f"rebench {command}"  # the name argparse shows in help and errors
+    if command == "run" and {"-h", "--help"} & set(args):
+        atexit.register(print, "\n`rebench run` always grades: --auto-grade is already on, so you do not need to add it.\n"
+                               "It skips grading only when the environment fails (exit status 3).")
+    try:
+        return start(list(args))
+    except OSError as exc:
+        if command not in ("watch", "demo") or exc.errno != errno.EADDRINUSE:
+            raise
+        print(f"rebench {command}: that port is in use, perhaps by another dashboard. "
+              "Stop it with Ctrl-C, or choose another with --port", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    if sys.version_info < (3, 11):
+        sys.exit("rebench needs Python 3.11 or newer")
+    sys.exit(main(*sys.argv[1:]))
